@@ -148,18 +148,28 @@ tmpdir=$(mktemp -d)
 
 Read either the existing `pngs/page-000.png` or `$tmpdir/page-000.png` to extract author, year, and title. Determine directory name: `LastName_Year_2-4WordTitle` (e.g., `Mack_2021_AccessibilityResearchSurvey`).
 
-**Identity verification (F6).** If the caller passed an expected title or DOI (for
-a retrieved or adopted PDF), verify that the rendered `page-000` matches it before
-proceeding. Title-fallback retrieval and loose user PDFs can be the wrong paper:
+**Identity verification (F6, MANDATORY for every paper).** Files that pass for a paper
+and are not one include error pages, bot checks, a different paper, a preprint standing
+in for the published version, and a one-page capture of a long document. Every number read
+from such a file is wrong in a way that no later check can see, because the numbers do
+match the file. Check the file before reading it:
 
 ```bash
-PYTHON=$(command -v python3 || command -v python)
-# extract page-000 text however the platform allows, then:
-"$PYTHON" scripts/pdf_adoption.py identity --expected "$EXPECTED_TITLE_OR_DOI" --page0 page0.txt
+# With metadata.json from the retriever, or with whatever the caller passed:
+uv run scripts/pdf_adoption.py verify "$work_pdf" --metadata "$paper_dir/metadata.json"
+uv run scripts/pdf_adoption.py verify "$work_pdf" --title "$EXPECTED_TITLE" --doi "$EXPECTED_DOI"
+# With no expected title, this still checks the file itself:
+uv run scripts/pdf_adoption.py verify "$work_pdf"
 ```
 
-If `compare_identity` reports `MISMATCH`, **HALT** and report the mismatch with a
-clear message; do not process a paper whose title page does not match the request.
+- **Exit 0**: continue. Settle every `WARNING` line first by looking at `page-000.png`,
+  and repeat it in your final report. For `WARNING PREPRINT`, look for the published
+  version. If only the preprint is available, say so at the top of `notes.md`.
+- **Exit 2**: open `page-000.png`. If the page shows the expected title and authors,
+  continue and report that you confirmed it by eye. Otherwise **HALT** and report the
+  mismatch. Do not process it.
+- **Exit 3**: the first pages have no text, as in a scan. Compare the title on
+  `page-000.png` with the expected title, and **HALT** if they differ.
 
 For a new paper, set:
 
@@ -366,6 +376,16 @@ Rules, no exceptions:
   conversion next to the original.
 - If you computed a value rather than read it, label it `derived: <formula>`.
 
+**Record every number in your facts file.** Write one JSON object per line to
+`chapters/facts-{TAG}.jsonl` (or `chunks/facts-{TAG}.jsonl`) while the page is open:
+
+{"id": "{TAG}-001", "page": 107, "printed_page": 91, "value": "0.42", "unit": "Cohen's d", "measure": "what was measured", "group": "who or what it covers", "quote": "exact words on the page that contain the value", "source": "text"}
+
+`page` is the PDF page counted from 1 (the image index plus one). `source` is `image` for
+charts, scans, and unreliable tables. Leave the value out of `measure` and `group`. State
+the sample for that test, any exclusions, and what a percentage is a percentage of. Add
+`"secondhand": "original source"` when the work is quoting another study.
+
 **Before you finish, run a numeric verification pass over your own output.** For every
 number in your chunk file, re-open the cited page image and compare digit by digit —
 including the digits of the page citation itself. Fix mismatches; mark anything you
@@ -402,7 +422,7 @@ Standard sections (omit any that are truly absent for your chunk):
 ## CRITICAL: Parallel Swarm Awareness
 
 You are running alongside other chunk readers.
-- Only write to YOUR own output file in chapters/ or chunks/.
+- Only write to YOUR own output file and YOUR own facts file in chapters/ or chunks/.
 - NEVER use git restore/checkout/reset/clean — siblings have uncommitted work.
 - Do NOT modify notes.md, description.md, abstract.md, citations.md, metadata.json, or any file outside your assigned output.
 - Do NOT spawn further subagents — one level of delegation only.
@@ -654,6 +674,57 @@ After writing `metadata.json`, refresh the collection's `papers/keymap.tsv`
 PYTHON=$(command -v python3 || command -v python)
 "$PYTHON" scripts/build_keymap.py build --papers-dir papers/ -o papers/keymap.tsv
 ```
+
+---
+
+## Step 3.55: Record Every Number in facts.jsonl (MANDATORY)
+
+Write `./papers/Author_Year_ShortTitle/facts.jsonl`, one JSON object per line, for every
+number that you report from the paper. Add each line **while its page image is open**,
+as you write the notes.
+
+```json
+{"id": "f001", "page": 7, "value": "0.42", "unit": "Cohen's d", "measure": "effect of audio labels on recall", "group": "blind participants who finished both sessions", "quote": "recall improved (d = 0.42, p < .001)", "source": "text"}
+```
+
+| Field | Rule |
+|-------|------|
+| `page` | PDF page counted from 1, so `page` 7 is `pngs/page-006.png`. Add `printed_page` when the page shows a different number, and cite that one in the notes |
+| `value` | As printed, with its minus sign and inequality (`< .001`) |
+| `measure`, `group` | What was measured, and who or what it covers. Do not include the value itself |
+| `quote` | The exact words on the page that contain the value. Begin and end with a whole word |
+| `source` | `text`, or `image` for charts, scans, and tables whose hidden text is unreliable |
+| `secondhand` | The original source, whenever the paper is quoting another study |
+| `derived` | The formula, for a value you calculated. It needs no quote |
+
+**A correct number with an incomplete description still misleads.** State in `measure`
+or `group`:
+
+- the sample for **that** test, which is often smaller than the sample of the study
+- anyone who was excluded or did not finish
+- what a percentage is a percentage of
+- whether the value is a projection, an estimate, or a target
+- whether it is secondhand
+
+**Read the page image, not the hidden text, for charts, table cells, and raised
+digits.** PDF text stores 0.01 followed by a raised 2 as `0.012`. In a table, read the
+row label and the column header for each cell.
+
+Then check the file against the PDF:
+
+```bash
+uv run scripts/number_facts.py check "$paper_dir"
+uv run scripts/number_facts.py cover "$paper_dir"
+```
+
+`check` fails when a quote is not on its page or does not contain its value. `cover`
+fails when the notes report a number that is not in `facts.jsonl` for the page cited.
+Fix each finding at the page image. **Never edit a quote to make it match a value.** A
+quote that is not on the page means that the number may be invented.
+
+For chunked papers, each worker writes `chapters/facts-{TAG}.jsonl` (or
+`chunks/facts-{TAG}.jsonl`), with the tag in every `id`. Join them into `facts.jsonl`
+during synthesis.
 
 ---
 
@@ -958,6 +1029,18 @@ caller with the reason you believe it is a false positive.
 
 ---
 
+## Step 6.6: Blind Second Reading (MANDATORY)
+
+Steps 3.6 and 6.5 are your checks of your own work. Invoke the **second-read** skill on
+`papers/Author_Year_ShortTitle`, so that a different agent reads each number from the
+page without seeing yours.
+
+If you cannot dispatch an agent, because you are a subagent or the platform has none, run
+Steps 1 and 2 of that skill and report `Second reading: pending`. Your caller must finish
+it. Do not answer the questions yourself.
+
+---
+
 ## Step 7: Cross-Reference Collection
 
 Invoke the **reconcile** skill on `papers/Author_Year_ShortTitle` if skill invocation is available. Otherwise, follow the reconcile skill instructions directly on that directory. This handles forward/reverse cross-referencing, reconciliation of citing papers, and backward annotations.
@@ -1030,7 +1113,10 @@ fi
 **Numeric fidelity — check these first. A paper that fails any of them is not done,
 regardless of how complete the rest of the extraction is.**
 
+- [ ] Step 1 identity check run on the PDF, and every warning settled at the page image
 - [ ] Every number in every artifact was transcribed from an open page image, not from memory (check 1)
+- [ ] Every number is in `facts.jsonl`, and `number_facts.py check` and `cover` both exit zero
+- [ ] Second reading done by a different agent, or reported to the caller as pending
 - [ ] Step 3.6 verification pass run: every number re-checked against its cited page image, digit by digit
 - [ ] Step 3.6 counts reported to the caller (checked / corrected / not reported / unverified)
 - [ ] Values the paper does not state are written `not reported` — no invented or back-computed fills
@@ -1065,7 +1151,7 @@ regardless of how complete the rest of the extraction is.**
 
 ## Output
 
-All papers produce: `papers/Author_Year_Title/` containing `notes.md`, `metadata.json`, `description.md`, `abstract.md`, `citations.md`, `pngs/`, and an updated `papers/index.md` entry.
+All papers produce: `papers/Author_Year_Title/` containing `notes.md`, `facts.jsonl`, `second_reading/`, `metadata.json`, `description.md`, `abstract.md`, `citations.md`, `pngs/`, and an updated `papers/index.md` entry.
 
 Papers >300 pages also produce either:
 - `chapters/` — chapter-aligned mode (preferred for monographs and other works with a clear chapter structure). One `chapter-{TAG}.md` per chunk worker; `notes.md` is a navigation surface that links to them.
@@ -1078,6 +1164,8 @@ Done - created papers/[dirname]/
   - Reconciliation: [summary]
   - Numeric verification: N checked, M corrected, K not reported, J unverified
   - Numeric gate: [clean | N findings reported below]
+  - Identity: [MATCH | confirmed by eye | warnings]
+  - Second reading: [N numbers, N confirmed, N open, N derived | pending]
 ```
 
 The numeric lines are **required**, including when `J` is zero. A run that omits them
@@ -1103,7 +1191,8 @@ Do NOT:
 - **Write a number without its page citation**, or plan to add citations afterwards
 - **Adjust a number to agree with the paper's narrative or another table** — report the discrepancy instead
 - **Introduce a number in `description.md` or `abstract.md` that is not already in `notes.md`**
-- **Skip Step 3.6, 3.7, or 6.5**, or report a paper as done without the numeric counts
+- **Answer the second reader's questions yourself**, or show the second reader your values
+- **Skip Step 3.55, 3.6, 3.7, 6.5, or 6.6**, or report a paper as done without the numeric counts
 - Delete page images or chunk reports
 - Output findings to conversation instead of files
 - Skip index.md update (Step 8) or reconcile (Step 7)

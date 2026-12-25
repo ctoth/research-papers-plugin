@@ -13,7 +13,7 @@ instructions alone cannot gate that. This module is the deterministic backstop.
 It never reads the PDF and never judges whether a number is *correct* -- it
 enforces the structural preconditions that make a number auditable, and it
 catches the specific failure of numbers appearing for the first time in a
-summary artifact.
+summary artifact. ``number_facts.py`` is the check that opens the PDF.
 
 Codes:
   NUMERIC_NO_PAGE            a data-bearing number in notes with no page citation

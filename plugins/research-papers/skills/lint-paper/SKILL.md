@@ -144,6 +144,22 @@ For each paper directory, run all checks and collect results.
     "$PYTHON" scripts/check_numeric_provenance.py check --all --papers-dir papers/
     ```
 
+### Second Reading Checks
+
+12. **Second reading**: Did a different reader confirm every recorded number?
+
+    ```bash
+    ls "$paper_dir/facts.jsonl" 2>/dev/null
+    uv run scripts/number_facts.py compare "$paper_dir"
+    ```
+
+    This reads only the recorded answers. It does not open the PDF.
+
+    - No `facts.jsonl` → report as `NO_FACTS` (read before numbers were recorded; its
+      numbers have never been checked by a second reader)
+    - Exit 1 → report as `SECOND_READING_OPEN`, with the count of open numbers (run
+      `second-read`)
+
 ## Step 2: Report
 
 ### Single Paper Mode
@@ -203,6 +219,9 @@ Issues found:
       - Paper12/notes.md:88 - cites p.47 but the source has 12 page(s)
     NUMERIC_NOT_IN_NOTES:
       - Paper13/description.md:9 - numbers 0.42 appear nowhere in notes.md
+
+  SECOND_READING_OPEN / NO_FACTS (numbers no second reader has confirmed):
+    - Paper16 (3 open), Paper17
 
   NUMERIC_NO_PAGE / PARAM_ROW_NO_PAGE (numbers lacking page provenance):
     - Paper14, Paper15

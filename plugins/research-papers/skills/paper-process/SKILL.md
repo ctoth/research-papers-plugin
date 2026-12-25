@@ -23,13 +23,16 @@ Run, in order, skipping every propstore step:
 2. `/research-papers:paper-reader <path-from-step-1>` — extract the paper artifacts.
 3. `/research-papers:tag-papers <paper-directory>` — tag and update `tags.yaml` counts.
 4. `/research-papers:reconcile <paper-directory>` — cross-reference into the collection.
-5. `/research-papers:lint-paper <paper-directory>` — run the mechanical checks,
+5. `/research-papers:second-read <paper-directory>`, if `paper-reader` reported the second
+   reading as pending. If this flow is itself running in a subagent, pass
+   `Second reading: pending` up to the caller.
+6. `/research-papers:lint-paper <paper-directory>` — run the mechanical checks,
    including the numeric-provenance gate.
 
 **`--light` has no claim-layer numeric backstop.** In the full flow, `extract-claims`
 re-verifies every numeric claim against the page images before authoring it. `--light`
 skips that step, so the notes layer is the final word on every number in the paper —
-and notes-layer numbers are exactly what lit reviews then cite. Step 5 is therefore
+and notes-layer numbers are exactly what lit reviews then cite. Steps 5 and 6 are therefore
 **mandatory in `--light` mode**, not optional cleanup.
 
 Treat `PAGE_OUT_OF_RANGE` or `NUMERIC_NOT_IN_NOTES` as a blocker: those codes mean a
@@ -73,6 +76,10 @@ Invoke:
 ```
 
 When reading finishes, record the resulting paper directory.
+
+If the reader reported `Second reading: pending`, invoke
+`/research-papers:second-read <paper-directory>` before going on. Claims are authored
+from these numbers.
 
 ## Step 3: Clean Up Root PDF
 

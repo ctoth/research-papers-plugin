@@ -27,6 +27,10 @@ This skill is a checklist, not an outcome sketch.
   without those lines has not run the numeric checks. Surface every non-zero
   `unverified` count and every gate finding in your wave summary — at lead volume,
   silently aggregating them is how a fabricated number enters the collection unnoticed.
+- **Finish each second reading.** A worker cannot dispatch its own second reader, so it
+  returns `Second reading: pending`. Run the `second-read` skill on that paper from this
+  session, with a different agent. A paper with a pending or open second reading is
+  processed, not verified, and your summary must say so.
 
 ## Script Paths
 
