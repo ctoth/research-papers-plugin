@@ -26,7 +26,7 @@ Most of the propositional-knowledge pipeline skills (`source-bootstrap`, `author
 uv tool install git+https://github.com/ctoth/propstore
 ```
 
-This provides the `pks` executable on your PATH. Skills that do not touch the propstore source-branch layer (`paper-retriever`, `paper-retriever-scihub`, `paper-retriever-institutional`, `paper-retriever-bookshare`, `paper-reader`, `process-new-papers`, `reconcile`, `lint-paper`, `tag-papers`, `verify-citations`, `research`) work without it.
+This provides the `pks` executable on your PATH. Skills that do not touch the propstore source-branch layer (`paper-retriever`, `paper-retriever-scihub`, `paper-retriever-institutional`, `paper-retriever-bookshare`, `paper-reader`, `process-new-papers`, `reconcile`, `second-read`, `lint-paper`, `tag-papers`, `verify-citations`, `research`) work without it.
 
 ## Skills
 
@@ -66,6 +66,7 @@ This provides the `pks` executable on your PATH. Skills that do not touch the pr
 |-------|-------------|
 | `reconcile` | Cross-reference a paper against the collection bidirectionally |
 | `reconcile-vocabulary` | Reconcile paper-local concept inventories across the collection |
+| `second-read` | Have a second reader, who never sees the first answers, confirm every recorded number |
 | `tag-papers` | Add tags to untagged papers using their existing notes |
 | `lint-paper` | Audit paper directories for completeness and format compliance |
 | `adjudicate` | Systematically adjudicate disagreements across a paper collection |
@@ -89,6 +90,9 @@ Repository-level installer utilities live in `scripts/`. Paper-collection helper
 | `generate-paper-index.py` | Rebuild papers/index.md and papers/tagged/ symlinks |
 | `cross-reference-papers.py` | Find cross-references between papers in the collection |
 | `migrate-format.py` | Convert legacy Tags: lines to YAML frontmatter, bold refs to wikilinks |
+| `check_numeric_provenance.py` | Check that every number in the notes cites a page that exists |
+| `number_facts.py` | Check every recorded number against the PDF and against a blind second reader |
+| `pdf_adoption.py` | Check that a PDF is the intended paper, and not an error page or a preprint |
 | `house_style.py` | Check paper content markdown for configured house-style issues |
 
 The claims, justifications, stances, concepts, contexts, predicates, and rule pipeline is driven by the skills together with `pks source` commands from [propstore](https://github.com/ctoth/propstore). Invoke the skills rather than running pipeline scripts directly.

@@ -20,8 +20,9 @@ This skill is a batch wrapper around `paper-reader`. It does not initialize or m
 When the loose PDFs in `papers/` root are user-supplied, already-correct PDFs (not
 the output of retrieval), run `--from-pdf` adoption for each one:
 
-1. **Verify identity (F6).** Render `page-000` and check it against the expected
-   title/DOI with `scripts/pdf_adoption.py identity`. On a mismatch, **HALT** for
+1. **Verify identity (F6).** Check the file against the expected title and DOI with
+   `uv run scripts/pdf_adoption.py verify <pdf> --title "<title>" --doi "<doi>"`, and
+   look at `page-000` whenever it does not exit 0. On a mismatch, **HALT** for
    that PDF and report it rather than processing the wrong paper.
 2. **Copy-verify into the canonical dir (F3).** Use a cloud-sync-safe
    **copy-verify**-then-remove (`_fsutil.safe_move` / `copy_verify`), never a raw
@@ -44,6 +45,16 @@ This skill is a checklist, not an outcome sketch.
 - If you are blocked on a specific step, stop there and report the exact blocker instead of inventing a workaround.
 - Do not do extra local investigation before delegation. After listing PDFs, the next action is to start `paper-reader` for each PDF, using subagents if available.
 - Treat the parallelization instruction in Step 2 as mandatory when subagents are available, not optional guidance.
+- **Collect each worker's numeric verification report.** `paper-reader` ends with a
+  `Numeric verification: N checked, M corrected, K not reported, J unverified` line and
+  a numeric-gate result. A worker that returns without those lines has not run the
+  numeric checks — re-dispatch it rather than accepting the paper. Surface every
+  non-zero `unverified` count and every gate finding in your final summary; do not
+  aggregate them away.
+- **Finish each second reading.** A worker cannot dispatch its own second reader, so it
+  returns `Second reading: pending`. Run the `second-read` skill on that paper from this
+  session, with a different agent. A paper with a pending or open second reading is
+  processed, not verified, and your summary must say so.
 
 ## Convention
 

@@ -178,6 +178,19 @@ file "./papers/<dirname>/paper.pdf"
 ls -la "./papers/<dirname>/"
 ```
 
+Then check that the file is the intended paper. A download can succeed and still be an
+error page, a bot check, a different paper, or a preprint of the paper you wanted:
+
+```bash
+uv run scripts/pdf_adoption.py verify "./papers/<dirname>/paper.pdf" --metadata "./papers/<dirname>/metadata.json"
+```
+
+- **Exit 0**: retrieved. Repeat every `WARNING` line in your report. For
+  `WARNING PREPRINT`, try to find the published version before you accept the preprint.
+- **Exit 2 or 3**: look at the first page. Accept the file only if the page shows the
+  expected title and authors. Otherwise report the retrieval as failed, and say what the
+  file is. Do not pass it to paper-reader.
+
 Confirm:
 - PDF exists and is valid ("PDF document" in file output)
 - File size is reasonable (>100KB for a real paper)
@@ -192,6 +205,7 @@ When done, report:
 Retrieved: papers/<dirname>/paper.pdf
 Source: [arxiv/aclanthology/sci-hub/unpaywall/open-repository]
 Size: [file size]
+Identity: [MATCH | confirmed by eye | warnings]
 ```
 
 ## Error Handling
