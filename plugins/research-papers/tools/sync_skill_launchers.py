@@ -41,6 +41,7 @@ MANIFEST = {
         "pdf_adoption.py",
         "check_numeric_provenance.py",
         "number_facts.py",
+        "join_book_parts.py",
     ],
     "second-read": ["number_facts.py"],
     "paper-retriever": ["fetch_paper.py", "search_papers.py", "pdf_adoption.py"],

@@ -19,7 +19,7 @@ Codes:
   NUMERIC_NO_PAGE            a data-bearing number in notes with no page citation
   PARAM_TABLE_NO_PAGE_COL    a quantitative table missing the mandated Page column
   PARAM_ROW_NO_PAGE          a quantitative row with an empty Page cell
-  PAGE_OUT_OF_RANGE          *(p.N)* where N exceeds the source's page count
+  PAGE_OUT_OF_RANGE          *(p.N)* where N is after the last page image
   TEMPLATE_PLACEHOLDER       an unfilled paper-reader template token
   NUMERIC_NOT_IN_NOTES       a number in description.md / abstract.md interpretation
                              that appears nowhere in notes.md
@@ -200,13 +200,14 @@ def _is_quantitative_table(header_cells: list[str]) -> bool:
     return bool(lowered & QUANT_HEADERS) or PAGE_HEADER in lowered
 
 
-def page_count(paper_dir: Path) -> int | None:
-    """Actual page count from rendered page images, if available."""
-    pngs = paper_dir / "pngs"
-    if not pngs.is_dir():
-        return None
-    pages = list(pngs.glob("page-*.png"))
-    return len(pages) or None
+def last_page(paper_dir: Path) -> int | None:
+    """The last PDF page that has an image, counted from 1, if there are images.
+
+    A folder for one part of a book has images for that part only, so the number of
+    images is not the last page. The image name is: page-392.png is PDF page 393.
+    """
+    names = (path.stem.removeprefix("page-") for path in (paper_dir / "pngs").glob("page-*.png"))
+    return max((int(name) + 1 for name in names if name.isdecimal()), default=None)
 
 
 def collect_numbers(text: str) -> set[str]:
@@ -300,7 +301,7 @@ def check_notes_file(paper: str, path: Path, max_page: int | None = None) -> lis
                             paper,
                             fname,
                             lineno,
-                            f"cites p.{page} but the source has {max_page} page(s)",
+                            f"cites p.{page} but the last page image is p.{max_page}",
                         )
                     )
 
@@ -428,7 +429,7 @@ SUMMARY_FILES = ("description.md", "abstract.md")
 
 def check_paper(paper_dir: Path) -> list[Finding]:
     paper = paper_dir.name
-    max_page = page_count(paper_dir)
+    max_page = last_page(paper_dir)
     findings: list[Finding] = []
 
     notes_path = paper_dir / "notes.md"

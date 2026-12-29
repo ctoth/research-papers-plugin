@@ -455,6 +455,22 @@ If you can `SendMessage` to the running agent (Claude Code: pass the agent's int
 
 ### Step 2B.7: Synthesize
 
+**First join the recorded numbers of the parts:**
+
+```bash
+uv run scripts/join_book_parts.py "$paper_dir"
+```
+
+Do not join them by hand or with a script of your own. The script copies each record
+exactly, because a quote that was tidied no longer matches its page. It checks every
+quote and every number in the part notes against the PDF, and it writes nothing if any
+check fails. Fix each problem at the page image, in the facts file or the notes of that
+part, and run it again. `MISSING_FACTS` means that the reader of that part may have stopped
+early: see Step 2B.6. A part with no numbers still needs an empty facts file.
+
+After the join, make corrections in `facts.jsonl`. Another join would undo them, so the
+script then stops with `WOULD_LOSE`.
+
 The synthesis output is a **master `notes.md` that acts as a navigation surface over the per-chapter files**, not a single dense file containing everything. The chapter files hold the depth; the master notes provide the cross-cutting structure.
 
 For chapter-aligned mode, write `notes.md` with:
@@ -724,8 +740,8 @@ Fix each finding at the page image. **Never edit a quote to make it match a valu
 quote that is not on the page means that the number may be invented.
 
 For chunked papers, each worker writes `chapters/facts-{TAG}.jsonl` (or
-`chunks/facts-{TAG}.jsonl`), with the tag in every `id`. Join them into `facts.jsonl`
-during synthesis.
+`chunks/facts-{TAG}.jsonl`), with the tag in every `id`. Step 2B.7 joins them into
+`facts.jsonl`.
 
 ---
 

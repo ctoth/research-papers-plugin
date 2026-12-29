@@ -224,7 +224,7 @@ Issues found:
 
   SUSPECTED FABRICATION (numbers with no traceable source):
     PAGE_OUT_OF_RANGE:
-      - Paper12/notes.md:88 - cites p.47 but the source has 12 page(s)
+      - Paper12/notes.md:88 - cites p.47 but the last page image is p.12
     NUMERIC_NOT_IN_NOTES:
       - Paper13/description.md:9 - numbers 0.42 appear nowhere in notes.md
 

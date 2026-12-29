@@ -245,6 +245,25 @@ class PageRangeTests(unittest.TestCase):
             )
             self.assertEqual(MODULE.check_paper(paper), [])
 
+    def check_part(self, tmp: str, page: int) -> set:
+        """A folder with images for PDF pages 259 to 393 only."""
+        paper = write_paper(
+            Path(tmp), "Doe_2007_Part", f"# Part\n\n## Results Summary\nEffect 0.88 *(p.{page})*\n"
+        )
+        (paper / "pngs").mkdir(exist_ok=True)
+        for index in range(258, 393):
+            (paper / "pngs" / f"page-{index:03d}.png").write_bytes(b"")
+        return codes(MODULE.check_paper(paper))
+
+    def test_part_of_a_book_uses_the_page_numbers_of_the_book(self) -> None:
+        for page in (259, 300, 393):
+            with self.subTest(page=page), tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(self.check_part(tmp, page), set())
+
+    def test_page_after_the_part_is_still_flagged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("PAGE_OUT_OF_RANGE", self.check_part(tmp, 394))
+
     def test_no_page_images_disables_the_range_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             paper = write_paper(

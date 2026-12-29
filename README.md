@@ -102,6 +102,7 @@ Repository-level installer utilities live in `scripts/`. Paper-collection helper
 | `verify_citations_real.py` | Final gate (F7): confirm every citation is a real paper via DOI/URL resolution or scholarly title search; exits 2 on any `MISMATCH`/`NOT_FOUND` |
 | `check_numeric_provenance.py` | Check that every number in the notes cites a page that exists |
 | `number_facts.py` | Check every recorded number against the PDF and against a blind second reader, and track corrections to the notes |
+| `join_book_parts.py` | Join the recorded numbers of a divided book, copying each quote exactly, only if every check passes |
 | `pdf_adoption.py` | Check that a PDF is the intended paper, and not an error page or a preprint |
 | `house_style.py` | Check paper content markdown for configured house-style issues |
 

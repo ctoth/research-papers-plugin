@@ -314,11 +314,19 @@ def check_facts(facts: list[dict], pages: list[str], raised: list[dict[str, str]
     return problems
 
 
-def cmd_check(paper_dir: Path) -> int:
-    facts = load_facts(paper_dir)
+def find_pdf(paper_dir: Path) -> Path:
+    """paper.pdf, or the PDF of the whole book for a chapter in <book>/chapters/."""
     pdf = paper_dir / "paper.pdf"
+    folder = paper_dir.resolve().parent
+    if not pdf.is_file() and folder.name == "chapters":
+        pdf = folder.parent / "paper.pdf"
     if not pdf.is_file():
         raise FactsError(f"missing file: {pdf}")
+    return pdf
+
+
+def read_pdf(pdf: Path) -> tuple[list[str], list[dict[str, str]]]:
+    """The text of each page, and the numbers with raised digits on it."""
     import pymupdf
 
     try:
@@ -327,6 +335,12 @@ def cmd_check(paper_dir: Path) -> int:
             raised = [raised_digit_numbers(page) for page in doc]
     except Exception as exc:  # noqa: BLE001 - PyMuPDF raises several unrelated types
         raise FactsError(f"cannot read {pdf}: {exc}") from exc
+    return pages, raised
+
+
+def cmd_check(paper_dir: Path) -> int:
+    facts = load_facts(paper_dir)
+    pages, raised = read_pdf(find_pdf(paper_dir))
     problems = check_facts(facts, pages, raised)
     for fid, message in problems:
         print(f"BAD\t{fid}\t{message}")
