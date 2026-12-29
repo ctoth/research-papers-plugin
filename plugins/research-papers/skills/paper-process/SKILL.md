@@ -3,7 +3,6 @@ name: paper-process
 description: Retrieve a paper, read it, and run the full per-paper propstore ingestion flow through nested skills. Give it a URL, DOI, or title.
 argument-hint: "<url-or-doi-or-title>"
 disable-model-invocation: false
-compatibility: "Claude Code, Codex CLI, and Gemini CLI."
 ---
 
 # Paper Process: $ARGUMENTS
@@ -24,6 +23,21 @@ Run, in order, skipping every propstore step:
 2. `/research-papers:paper-reader <path-from-step-1>` — extract the paper artifacts.
 3. `/research-papers:tag-papers <paper-directory>` — tag and update `tags.yaml` counts.
 4. `/research-papers:reconcile <paper-directory>` — cross-reference into the collection.
+5. `/research-papers:second-read <paper-directory>`, if `paper-reader` reported the second
+   reading as pending. If this flow is itself running in a subagent, pass
+   `Second reading: pending` up to the caller.
+6. `/research-papers:lint-paper <paper-directory>` — run the mechanical checks,
+   including the numeric-provenance gate.
+
+**`--light` has no claim-layer numeric backstop.** In the full flow, `extract-claims`
+re-verifies every numeric claim against the page images before authoring it. `--light`
+skips that step, so the notes layer is the final word on every number in the paper —
+and notes-layer numbers are exactly what lit reviews then cite. Steps 5 and 6 are therefore
+**mandatory in `--light` mode**, not optional cleanup.
+
+Treat `PAGE_OUT_OF_RANGE` or `NUMERIC_NOT_IN_NOTES` as a blocker: those codes mean a
+number may have entered the collection without ever being read off the paper. Re-run
+`paper-reader` on that directory rather than shipping the notes.
 
 Then stop. In `--light` mode you **skip** Steps 4 onward of the full flow — i.e.
 **skip** `source-bootstrap`, `author-context`, `register-concepts`,
@@ -62,6 +76,10 @@ Invoke:
 ```
 
 When reading finishes, record the resulting paper directory.
+
+If the reader reported `Second reading: pending`, invoke
+`/research-papers:second-read <paper-directory>` before going on. Claims are authored
+from these numbers.
 
 ## Step 3: Clean Up Root PDF
 
@@ -132,7 +150,7 @@ Follow the nested skill literally. Do not invent predicates outside its workflow
 
 ## Step 10: Author Rules
 
-With predicates declared, this step encodes the paper's stated argument structure as DeLP strict, defeasible, proper-defeater, and blocking-defeater rule artifacts via `pks rule add`. These rules are what makes the DeLP layer non-empty for this paper; the later justification and stance passes describe the paper's argumentation in prose-aligned form, but only the rules authored here participate in propstore's defeasible reasoning.
+This step first checks whether the installed CLI has a rule-authoring owner. The current CLI exposes read commands only, so the nested skill stops and reports the missing capability without writing artifacts. Stop the full flow at that blocker. Predicate-level DeLP rules are one reasoning path; canonical claim justifications also supply strict or defeasible inference licences to the ASPIC bridge, and stances express support or attack relations. Do not describe the later passes as prose-only or claim that only DeLP rules participate in defeasible reasoning.
 
 Invoke:
 

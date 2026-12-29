@@ -3,7 +3,6 @@ name: paper-retriever
 description: Retrieve a scientific paper PDF given an arxiv URL, DOI, or paper title. Downloads to papers/ directory. Handles open-access retrieval (arxiv direct, Chrome print-to-pdf for publisher-direct HTML, Unpaywall, title-based open-repository search); for paywalled papers it hands off to whichever paper-retriever-* access skill is enabled (sci-hub by default, or institutional).
 argument-hint: "<arxiv-url-or-doi> [optional-output-name]"
 disable-model-invocation: false
-compatibility: "Claude Code, Codex CLI, and Gemini CLI. Requires shell access; browser automation is optional for paywalled papers."
 ---
 
 # Paper Retriever: $ARGUMENTS
@@ -110,11 +109,15 @@ Print the canonical URL to PDF:
 
 ```bash
 mkdir -p "./papers/<dirname>"
-"$CHROME" --headless --disable-gpu --no-sandbox \
+"$CHROME" --headless --disable-gpu \
   --print-to-pdf="./papers/<dirname>/paper.pdf" \
   --print-to-pdf-no-header \
   "<canonical URL>"
 ```
+
+Chrome must retain its normal sandbox. If the platform cannot run sandboxed headless Chrome,
+stop and request explicit approval for a suitably isolated alternative; do not silently disable
+the sandbox. State what isolation will contain the browser before proceeding.
 
 Verify the output is a valid PDF (`file ./papers/<dirname>/paper.pdf` reports "PDF document", size > 100KB) before treating this as success. Then materialize `metadata.json`:
 
@@ -175,6 +178,19 @@ file "./papers/<dirname>/paper.pdf"
 ls -la "./papers/<dirname>/"
 ```
 
+Then check that the file is the intended paper. A download can succeed and still be an
+error page, a bot check, a different paper, or a preprint of the paper you wanted:
+
+```bash
+uv run scripts/pdf_adoption.py verify "./papers/<dirname>/paper.pdf" --metadata "./papers/<dirname>/metadata.json"
+```
+
+- **Exit 0**: retrieved. Repeat every `WARNING` line in your report. For
+  `WARNING PREPRINT`, try to find the published version before you accept the preprint.
+- **Exit 2 or 3**: look at the first page. Accept the file only if the page shows the
+  expected title and authors. Otherwise report the retrieval as failed, and say what the
+  file is. Do not pass it to paper-reader.
+
 Confirm:
 - PDF exists and is valid ("PDF document" in file output)
 - File size is reasonable (>100KB for a real paper)
@@ -189,6 +205,7 @@ When done, report:
 Retrieved: papers/<dirname>/paper.pdf
 Source: [arxiv/aclanthology/sci-hub/unpaywall/open-repository]
 Size: [file size]
+Identity: [MATCH | confirmed by eye | warnings]
 ```
 
 ## Error Handling
