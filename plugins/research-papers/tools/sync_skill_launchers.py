@@ -34,11 +34,26 @@ SKILLS_DIR = PLUGIN_ROOT / "skills"
 # canonical scripts dir when a canonical script runs (its __file__ is canonical),
 # so no per-skill copy is needed.
 MANIFEST = {
-    "paper-reader": ["paper_hash.py", "build_keymap.py", "render_pages.py", "pdf_adoption.py"],
-    "paper-retriever": ["fetch_paper.py", "search_papers.py"],
+    "paper-reader": [
+        "paper_hash.py",
+        "build_keymap.py",
+        "render_pages.py",
+        "pdf_adoption.py",
+        "check_numeric_provenance.py",
+        "number_facts.py",
+        "join_book_parts.py",
+    ],
+    "second-read": ["number_facts.py"],
+    "paper-retriever": ["fetch_paper.py", "search_papers.py", "pdf_adoption.py"],
     "process-leads": ["get_citations.py", "paper_hash.py"],
-    "verify-citations": ["verify_citations.py"],
-    "process-new-papers": ["pdf_adoption.py"],
+    "verify-citations": ["verify_citations.py", "lit_review.py"],
+    "process-new-papers": ["pdf_adoption.py", "lint_paper_schema.py"],
+    "ingest-new-papers": ["lint_paper_schema.py"],
+    "ingest-collection": ["lint_paper_schema.py"],
+    "lint-paper": ["lint_paper_schema.py", "check_numeric_provenance.py", "number_facts.py"],
+    "write-lit-review": ["lit_review.py", "export_bibtex.py", "verify_citations_real.py"],
+    "book-process": ["book_scaffold.py", "build_keymap.py", "generate-paper-index.py",
+                     "lint_paper_schema.py", "export_bibtex.py"],
 }
 
 # Per-skill files that the old symlink layout created but the launcher layout no
