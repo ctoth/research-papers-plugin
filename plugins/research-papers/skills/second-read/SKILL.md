@@ -1,6 +1,6 @@
 ---
 name: second-read
-description: Verify the recorded numbers of a paper with a second reader who never sees the first reader's answers. Checks facts.jsonl against the PDF, writes blind questions, dispatches a different agent to answer them from the page images, and resolves every disagreement at the page. Run after paper-reader.
+description: Verify the recorded numbers and the written notes of a paper with a second reader. Checks facts.jsonl against the PDF, writes blind questions, dispatches a different agent to answer them from the page images, resolves every disagreement at the page, and then has every written statement compared with the pages. Run after paper-reader.
 argument-hint: "<papers/Author_Year_Title>"
 disable-model-invocation: false
 ---
@@ -11,6 +11,10 @@ A reader who checks their own numbers tends to see what they already wrote. A va
 taken from the wrong table column passes every self-check, because the number really is
 on the page. This skill gives each number to a second reader who sees the page and the
 question, and never the first answer.
+
+Correct numbers do not make correct notes. A result can be credited to the wrong study, a
+condition can be left out, or a tentative claim can be written as a finding. So when the
+numbers are settled, a reader compares every written statement with the pages.
 
 ## Execution Discipline
 
@@ -124,13 +128,76 @@ uv run scripts/number_facts.py blind "$paper_dir" --only-open
 The later answer to a question replaces the earlier one. If a number is still open after
 two rounds, report it to the user with the page number and what each reader saw.
 
-## Step 6: Report
+## Step 6: Check the Written Notes
 
-Copy the last line that `compare` prints, and list every number that is still open:
+Start this step only when `compare` prints no `NOT_ANSWERED` line, and no question is
+waiting for another reader. The notes show the first reader's values, so a reader who has
+seen them can never answer blind questions about this paper again.
+
+Send this prompt to the second reader, or to a new agent. Never send it to the agent that
+wrote the notes, or to a fork of it.
+
+```markdown
+# Task: Compare the Written Notes of a Paper With Its Pages
+
+- Notes: [PAPER_DIR]/notes.md, description.md, abstract.md, citations.md, and every .md
+  file in chapters/ or chunks/, if those folders exist
+- Page images: [PAPER_DIR]/pngs/page-NNN.png, where NNN is the PDF page minus one
+
+Do not change any answer in second_reading/answers.jsonl.
+
+Compare every statement with the page it cites. Look for:
+
+- a claim that is stronger than the wording of the authors, or a possible cause that is
+  written as a cause
+- a result that is credited to the wrong study, group, or condition
+- a view that the authors only report, written as their own view
+- a missing condition that changes the meaning: who was in the sample, what a percentage is
+  a percentage of, or that the result comes from another study
+- the wrong direction of an effect, or a result that was not significant and is written as
+  a finding
+- a quote that is not exact, or a wrong page number
+- a reference list that is not complete: compare the count, and the first and last entries
+
+A sentence that is marked as the reader's own judgment is not a claim of the paper. Check
+only the facts behind it.
+
+Write [PAPER_DIR]/second_reading/prose_check.jsonl, one JSON object per problem:
+
+{"file": "notes.md", "old": "exact text from the file", "new": "corrected text", "page": 5, "why": "what the page says"}
+
+`old` must occur exactly once in the file. `page` is the PDF page, counted from 1. Write an
+empty file if there are no problems. Change no other file. Report the number of problems and
+the most serious one.
+```
+
+Then list the corrections:
+
+```bash
+uv run scripts/number_facts.py prose "$paper_dir"
+```
+
+Open the page for each one. **The page decides here too.** Apply the corrections that the
+page supports, and reject the others with a reason:
+
+```bash
+uv run scripts/number_facts.py prose "$paper_dir" --apply 1 3
+uv run scripts/number_facts.py prose "$paper_dir" --reject 2 --reason "p.5 states this directly"
+```
+
+If a correction shows that a recorded number or its description is wrong, correct
+`facts.jsonl` too, and send that question to a new reader as in Step 5. Then run Step 1
+again, because a corrected sentence can contain a number that is not recorded.
+
+## Step 7: Report
+
+Copy the last line that `compare` prints and the last line that `prose` prints, and list
+every number and every correction that is still open:
 
 ```
 Second reading: N numbers, N confirmed, N open, N derived (not covered)
+Notes check: N corrections, N applied, N rejected, N open
 ```
 
-A paper with open numbers is not verified. Derived values are calculations, so check each
+A paper with open numbers or open corrections, or without a notes check, is not verified. Derived values are calculations, so check each
 formula against the confirmed numbers it uses.

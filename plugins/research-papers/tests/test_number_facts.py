@@ -291,3 +291,114 @@ def test_callers_finish_a_pending_second_reading(name):
 def test_lint_reports_unconfirmed_numbers():
     text = _skill("lint-paper")
     assert "SECOND_READING_OPEN" in text and "NO_FACTS" in text
+
+
+# --- prose ---
+
+NOTES = "# T\n\nThe effect was indirect. *(p.1)*\nTwo groups differed. *(p.1)*\n"
+
+
+def correction(**changes) -> dict:
+    base = {
+        "file": "notes.md", "old": "The effect was indirect.",
+        "new": "Most of the evidence needs reinterpretation.", "page": 1, "why": "misread",
+    }
+    return {**base, **changes}
+
+
+def prose_paper(tmp_path, *items, notes=NOTES):
+    (tmp_path / "notes.md").write_bytes(notes.encode("utf-8"))
+    (tmp_path / "second_reading").mkdir()
+    (tmp_path / "second_reading" / "prose_check.jsonl").write_text(
+        "".join(json.dumps(i) + "\n" for i in items), encoding="utf-8"
+    )
+    return tmp_path
+
+
+def prose(paper, *args) -> int:
+    return nf.main(["prose", str(paper), *args])
+
+
+def test_prose_missing_file_is_not_a_pass(tmp_path, capsys):
+    assert prose(tmp_path) == 1
+    assert "NOTES_NOT_CHECKED" in capsys.readouterr().out
+
+
+def test_prose_empty_file_means_no_problems(tmp_path, capsys):
+    assert prose(prose_paper(tmp_path)) == 0
+    assert "0 corrections" in capsys.readouterr().out
+
+
+def test_prose_lists_without_changing_anything(tmp_path, capsys):
+    paper = prose_paper(tmp_path, correction())
+    assert prose(paper) == 1
+    out = capsys.readouterr().out
+    assert "OPEN\t1\tnotes.md\tp.1" in out and "1 open" in out
+    assert (paper / "notes.md").read_text(encoding="utf-8") == NOTES
+
+
+def test_prose_apply_and_reject_are_recorded(tmp_path, capsys):
+    paper = prose_paper(tmp_path, correction(), correction(old="Two groups", new="Three groups"))
+    assert prose(paper, "--apply", "1") == 1
+    assert prose(paper, "--reject", "2", "--reason", "p.1 says two") == 0
+    assert "1 applied, 1 rejected, 0 open" in capsys.readouterr().out
+    text = (paper / "notes.md").read_text(encoding="utf-8")
+    assert "needs reinterpretation" in text and "Two groups differed" in text
+    assert nf.read_jsonl(paper / "second_reading" / "prose_check.jsonl")[1]["reason"] == "p.1 says two"
+
+
+def test_prose_reject_needs_a_reason(tmp_path):
+    assert prose(prose_paper(tmp_path, correction()), "--reject", "1") == 2
+
+
+def test_prose_keeps_line_endings(tmp_path):
+    paper = prose_paper(tmp_path, correction(), notes=NOTES.replace("\n", "\r\n"))
+    assert prose(paper, "--apply", "1") == 0
+    raw = (paper / "notes.md").read_bytes()
+    assert raw.count(b"\n") == raw.count(b"\r\n") == 4
+
+
+def test_prose_correction_that_extends_the_old_text(tmp_path):
+    longer = correction(new="The effect was indirect. It was also small.")
+    paper = prose_paper(tmp_path, longer)
+    assert prose(paper) == 1
+    assert prose(paper, "--apply", "1") == 0
+    # A second run must not add the sentence again.
+    assert prose(paper, "--apply", "1") == 2
+    assert (paper / "notes.md").read_text(encoding="utf-8").count("also small") == 1
+
+
+@pytest.mark.parametrize("changes", [
+    {"old": "not in the notes"},
+    {"old": "*(p.1)*"},
+    {"old": ""},
+    {"new": "The effect was indirect."},
+    {"page": None},
+    {"why": ""},
+    {"file": "../outside.md"},
+    {"file": "second_reading/prose_check.jsonl"},
+    {"file": "facts.jsonl"},
+])
+def test_prose_invalid_corrections_are_open_and_never_applied(tmp_path, changes):
+    folder = tmp_path / "paper"
+    folder.mkdir()
+    (tmp_path / "outside.md").write_text("The effect was indirect.", encoding="utf-8")
+    (folder / "facts.jsonl").write_text("The effect was indirect.", encoding="utf-8")
+    paper = prose_paper(folder, correction(**changes))
+    assert prose(paper) == 1
+    assert prose(paper, "--apply", "1") == 2
+    assert (paper / "notes.md").read_text(encoding="utf-8") == NOTES
+    assert (tmp_path / "outside.md").read_text(encoding="utf-8") == "The effect was indirect."
+
+
+def test_notes_are_checked_only_after_the_blind_questions():
+    text = _skill("second-read")
+    blind, notes = text.index("## Step 3: Dispatch"), text.index("## Step 6: Check the Written Notes")
+    assert blind < text.index("## Step 5: Resolve") < notes < text.index("## Step 7: Report")
+    assert "Do not open facts.jsonl, notes.md" in text[blind:notes]
+    assert "prints no `NOT_ANSWERED` line" in text[notes:]
+
+
+@pytest.mark.parametrize("name", ["second-read", "paper-reader"])
+def test_the_report_includes_the_notes_check(name):
+    assert "Notes check: " in _skill(name)

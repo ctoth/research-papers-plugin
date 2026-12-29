@@ -151,14 +151,18 @@ For each paper directory, run all checks and collect results.
     ```bash
     ls "$paper_dir/facts.jsonl" 2>/dev/null
     uv run scripts/number_facts.py compare "$paper_dir"
+    uv run scripts/number_facts.py prose "$paper_dir"
     ```
 
-    This reads only the recorded answers. It does not open the PDF.
+    These read only the recorded answers and corrections. They do not open the PDF.
 
     - No `facts.jsonl` → report as `NO_FACTS` (read before numbers were recorded; its
       numbers have never been checked by a second reader)
-    - Exit 1 → report as `SECOND_READING_OPEN`, with the count of open numbers (run
-      `second-read`)
+    - `compare` exits 1 → report as `SECOND_READING_OPEN`, with the count of open numbers
+      (run `second-read`)
+    - `prose` prints `NOTES_NOT_CHECKED` → report that code (no reader has compared the
+      notes with the pages)
+    - `prose` exits 1 for any other reason → report as `NOTES_CHECK_OPEN`, with the count
 
 ## Step 2: Report
 
@@ -222,6 +226,9 @@ Issues found:
 
   SECOND_READING_OPEN / NO_FACTS (numbers no second reader has confirmed):
     - Paper16 (3 open), Paper17
+
+  NOTES_CHECK_OPEN / NOTES_NOT_CHECKED (statements no second reader has confirmed):
+    - Paper18 (2 open), Paper19
 
   NUMERIC_NO_PAGE / PARAM_ROW_NO_PAGE (numbers lacking page provenance):
     - Paper14, Paper15

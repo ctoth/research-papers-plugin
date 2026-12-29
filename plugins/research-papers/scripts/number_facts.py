@@ -14,6 +14,7 @@ words on the page that contain it.
   cover    every number in the notes is a recorded fact for the page it cites
   blind    write questions for a second reader, without the value or the quote
   compare  the second reader's answers against the recorded values
+  prose    the corrections a reader found in the written notes, and which are open
 
 facts.jsonl (in the paper directory), one JSON object per line:
   id            unique within the paper
@@ -32,6 +33,11 @@ facts.jsonl (in the paper directory), one JSON object per line:
 second_reading/answers.jsonl, written by the second reader:
   id, key (copied from the question), value, context_ok (true/false), note
 
+second_reading/prose_check.jsonl, written after every question is answered, one
+object per wrong statement, or an empty file when there are none:
+  file, old (exact text, once in that file), new, page, why
+  decision and reason are added here by --apply and --reject
+
 Exit status is 0 when nothing needs attention, 1 when something does, and 2 when
 a required file is missing or unreadable.
 
@@ -40,6 +46,8 @@ Usage:
   uv run scripts/number_facts.py cover   papers/Author_Year_Title
   uv run scripts/number_facts.py blind   papers/Author_Year_Title [--only-open]
   uv run scripts/number_facts.py compare papers/Author_Year_Title
+  uv run scripts/number_facts.py prose   papers/Author_Year_Title [--apply 1 3]
+  uv run scripts/number_facts.py prose   papers/Author_Year_Title --reject 2 --reason "..."
 """
 from __future__ import annotations
 
@@ -521,13 +529,92 @@ def cmd_compare(paper_dir: Path) -> int:
     return 1 if still_open else 0
 
 
+# --- prose ------------------------------------------------------------------
+
+def _prose_target(paper_dir: Path, name) -> Path | None:
+    """The file a correction names, if it is a written file of this paper."""
+    if not isinstance(name, str) or not name:
+        return None
+    root = paper_dir.resolve()
+    path = (root / name).resolve()
+    inside = path.is_relative_to(root) and not path.is_relative_to(root / "second_reading")
+    return path if inside and path.suffix in (".md", ".txt") and path.is_file() else None
+
+
+def prose_status(paper_dir: Path, item: dict) -> tuple[str, str]:
+    """APPLIED, REJECTED, OPEN, or INVALID, with a reason for INVALID."""
+    if item.get("decision") in ("applied", "rejected"):
+        return item["decision"].upper(), ""
+    old, new = item.get("old"), item.get("new")
+    if not isinstance(old, str) or not old or not isinstance(new, str) or old == new:
+        return "INVALID", "old and new must be two different texts, and old cannot be empty"
+    if not isinstance(item.get("page"), int) or not item.get("why"):
+        return "INVALID", "page and why are required"
+    path = _prose_target(paper_dir, item.get("file"))
+    if path is None:
+        return "INVALID", f"{item.get('file')!r} is not a written file of this paper"
+    text = path.read_text(encoding="utf-8")
+    found = text.count(old)
+    if new and new in text and found == (text.count(new) if old in new else 0):
+        return "APPLIED", ""
+    if found != 1:
+        return "INVALID", f"old occurs {found} times in {item['file']}; it must occur once"
+    return "OPEN", ""
+
+
+def _apply_prose(paper_dir: Path, item: dict) -> None:
+    path = _prose_target(paper_dir, item["file"])
+    raw = path.read_bytes().decode("utf-8")
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n").replace(item["old"], item["new"])
+    path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+
+
+def cmd_prose(paper_dir: Path, apply=(), reject=(), reason: str = "") -> int:
+    path = paper_dir / "second_reading" / "prose_check.jsonl"
+    if not path.is_file():
+        print("NOTES_NOT_CHECKED\tno reader has compared the written notes with the pages")
+        return 1
+    items = read_jsonl(path)
+    chosen = [*apply, *reject]
+    if len(set(chosen)) != len(chosen) or any(n < 1 or n > len(items) for n in chosen):
+        raise FactsError(f"choose each correction once, from 1 to {len(items)}")
+    if reject and not reason.strip():
+        raise FactsError("--reject needs --reason")
+    for number in chosen:
+        status, detail = prose_status(paper_dir, items[number - 1])
+        if status != "OPEN" and not (number in reject and status == "INVALID"):
+            raise FactsError(f"correction {number} is {status}; nothing more was changed. {detail}".strip())
+        if number in apply:
+            _apply_prose(paper_dir, items[number - 1])
+            items[number - 1]["decision"] = "applied"
+        else:
+            items[number - 1].update(decision="rejected", reason=reason.strip())
+        path.write_text(
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in items), encoding="utf-8"
+        )
+    count = Counter()
+    for number, item in enumerate(items, 1):
+        status, detail = prose_status(paper_dir, item)
+        count[status] += 1
+        if status in ("OPEN", "INVALID"):
+            print(f"{status}\t{number}\t{item.get('file')}\tp.{item.get('page')}\t{detail or item['why']}")
+            print(f"  old: {item.get('old')}\n  new: {item.get('new')}")
+    still_open = count["OPEN"] + count["INVALID"]
+    print(
+        f"Notes check: {len(items)} corrections, {count['APPLIED']} applied, "
+        f"{count['REJECTED']} rejected, {still_open} open"
+    )
+    return 1 if still_open else 0
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Check recorded numbers against the PDF and a second reader")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "cover", "blind", "compare"):
+    for name in ("check", "cover", "blind", "compare", "prose"):
         command = sub.add_parser(name)
         command.add_argument("paper_dir", type=Path)
         if name == "blind":
@@ -535,6 +622,12 @@ def main(argv=None) -> int:
                 "--only-open", action="store_true",
                 help="ask only the questions that have no agreeing answer yet",
             )
+        if name == "prose":
+            command.add_argument("--apply", type=int, nargs="+", default=[], metavar="N",
+                                 help="make these corrections, after reading the page")
+            command.add_argument("--reject", type=int, nargs="+", default=[], metavar="N",
+                                 help="leave the text as it is, after reading the page")
+            command.add_argument("--reason", default="", help="why the page does not support it")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
@@ -543,6 +636,8 @@ def main(argv=None) -> int:
             return cmd_cover(args.paper_dir)
         if args.command == "blind":
             return cmd_blind(args.paper_dir, args.only_open)
+        if args.command == "prose":
+            return cmd_prose(args.paper_dir, args.apply, args.reject, args.reason)
         return cmd_compare(args.paper_dir)
     except FactsError as exc:
         print(f"ERROR\t{exc}", file=sys.stderr)

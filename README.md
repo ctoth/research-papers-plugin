@@ -66,7 +66,7 @@ This provides the `pks` executable on your PATH. Skills that do not touch the pr
 |-------|-------------|
 | `reconcile` | Cross-reference a paper against the collection bidirectionally |
 | `reconcile-vocabulary` | Reconcile paper-local concept inventories across the collection |
-| `second-read` | Have a second reader, who never sees the first answers, confirm every recorded number |
+| `second-read` | Have a second reader, who never sees the first answers, confirm every recorded number, and then compare the written notes with the pages |
 | `tag-papers` | Add tags to untagged papers using their existing notes |
 | `lint-paper` | Audit paper directories for completeness and format compliance |
 | `adjudicate` | Systematically adjudicate disagreements across a paper collection |
@@ -91,7 +91,7 @@ Repository-level installer utilities live in `scripts/`. Paper-collection helper
 | `cross-reference-papers.py` | Find cross-references between papers in the collection |
 | `migrate-format.py` | Convert legacy Tags: lines to YAML frontmatter, bold refs to wikilinks |
 | `check_numeric_provenance.py` | Check that every number in the notes cites a page that exists |
-| `number_facts.py` | Check every recorded number against the PDF and against a blind second reader |
+| `number_facts.py` | Check every recorded number against the PDF and against a blind second reader, and track corrections to the notes |
 | `pdf_adoption.py` | Check that a PDF is the intended paper, and not an error page or a preprint |
 | `house_style.py` | Check paper content markdown for configured house-style issues |
 

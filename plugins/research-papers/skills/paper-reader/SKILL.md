@@ -1033,7 +1033,7 @@ caller with the reason you believe it is a false positive.
 
 Steps 3.6 and 6.5 are your checks of your own work. Invoke the **second-read** skill on
 `papers/Author_Year_ShortTitle`, so that a different agent reads each number from the
-page without seeing yours.
+page without seeing yours, and then compares your notes with the pages.
 
 If you cannot dispatch an agent, because you are a subagent or the platform has none, run
 Steps 1 and 2 of that skill and report `Second reading: pending`. Your caller must finish
@@ -1117,6 +1117,7 @@ regardless of how complete the rest of the extraction is.**
 - [ ] Every number in every artifact was transcribed from an open page image, not from memory (check 1)
 - [ ] Every number is in `facts.jsonl`, and `number_facts.py check` and `cover` both exit zero
 - [ ] Second reading done by a different agent, or reported to the caller as pending
+- [ ] Notes compared with the pages by a different agent (`number_facts.py prose` exits zero), or reported as pending
 - [ ] Step 3.6 verification pass run: every number re-checked against its cited page image, digit by digit
 - [ ] Step 3.6 counts reported to the caller (checked / corrected / not reported / unverified)
 - [ ] Values the paper does not state are written `not reported` — no invented or back-computed fills
@@ -1166,6 +1167,7 @@ Done - created papers/[dirname]/
   - Numeric gate: [clean | N findings reported below]
   - Identity: [MATCH | confirmed by eye | warnings]
   - Second reading: [N numbers, N confirmed, N open, N derived | pending]
+  - Notes check: [N corrections, N applied, N rejected, N open | pending]
 ```
 
 The numeric lines are **required**, including when `J` is zero. A run that omits them
