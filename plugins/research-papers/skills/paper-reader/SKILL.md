@@ -658,8 +658,13 @@ support, and say that the authors do not list them. Design, results, and limits 
    author uses, and what it shows.
 6. **Place the work.** Say what it builds on and what it argues against. Use the name of a
    theory or method only if the work uses it. If the label is yours, say so.
+   When the page credits a definition, framework, or idea to another author, keep that
+   credit in the bullet ("Citing Butler, the author describes..."). Missing credit was the
+   most common error in a check of 263 rewritten summaries.
 7. **For a methods text, write steps that a reader could follow**, with one good and one
    bad example when the text gives them.
+8. **Do not make the first sentence stronger than the work.** A hypothesis is not a fact,
+   and one of several reasons is not the only reason. Keep the scope and the hedge.
 
 **The abstract is not the summary.** Abstracts often claim more than the results show.
 Compare the two, report the results, and record the difference.
