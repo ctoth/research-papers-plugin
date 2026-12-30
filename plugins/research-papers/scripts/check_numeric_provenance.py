@@ -107,9 +107,10 @@ _YEAR_RE = re.compile(r"^(1[5-9]\d{2}|20\d{2}|21\d{2})$")
 _NUMBER_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
 # Contexts that make an otherwise structural-looking number a real datum.
+# The statistics abbreviations match only in capitals: "OR" is an odds ratio,
+# but the word "or" is not.
 _FORCED_SIGNIFICANT_RE = re.compile(
-    r"\bN\s*=|\bn\s*=|\bp\s*[<>=]|\bHR\b|\bOR\b|\bRR\b|\bCI\b|%|\bmg\b|\bms\b|\bHz\b",
-    re.IGNORECASE,
+    r"\b(?:HR|OR|RR|CI)\b|(?i:\bn\s*=|\bp\s*[<>=]|%|\bmg\b|\bms\b|\bHz\b)"
 )
 
 

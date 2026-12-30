@@ -255,8 +255,6 @@ def test_missing_or_broken_files_exit_2(tmp_path):
     assert nf.main(["compare", str(tmp_path)]) == 2
     (tmp_path / "facts.jsonl").write_text("{not json", encoding="utf-8")
     assert nf.main(["blind", str(tmp_path)]) == 2
-    (tmp_path / "facts.jsonl").write_text("", encoding="utf-8")
-    assert nf.main(["compare", str(tmp_path)]) == 2
 
 
 # --- the skills must use it ---
@@ -402,3 +400,29 @@ def test_notes_are_checked_only_after_the_blind_questions():
 @pytest.mark.parametrize("name", ["second-read", "paper-reader"])
 def test_the_report_includes_the_notes_check(name):
     assert "Notes check: " in _skill(name)
+
+
+# --- a paper that reports no numbers ---
+
+def test_a_paper_without_numbers_passes_every_step(tmp_path, capsys):
+    paper = _paper(tmp_path, [])
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), "An essay with no numbers.")
+        doc.save(tmp_path / "paper.pdf")
+    (tmp_path / "notes.md").write_text("# Essay\n\nA position paper.\n", encoding="utf-8")
+    for command in ("check", "cover", "blind", "compare"):
+        assert nf.main([command, paper]) == 0, command
+    assert "0 facts, 0 problems" in capsys.readouterr().out
+
+
+def test_an_empty_facts_file_does_not_hide_a_number_in_the_notes(tmp_path, capsys):
+    paper = _paper(tmp_path, [])
+    (tmp_path / "notes.md").write_text(
+        "# Study\n\n## Results\nThe mean was 18.3 *(p.1)*\n", encoding="utf-8"
+    )
+    assert nf.main(["cover", paper]) == 1
+    assert "18.3" in capsys.readouterr().out
+
+
+def test_a_missing_facts_file_is_still_an_error(tmp_path):
+    assert nf.main(["cover", str(tmp_path)]) == 2

@@ -347,6 +347,31 @@ class ChapterFileTests(unittest.TestCase):
             self.assertTrue(any(f.file == "chapter-01-intro.md" for f in findings))
 
 
+class ForcedSignificanceTests(unittest.TestCase):
+    def test_the_word_or_does_not_make_structure_into_data(self) -> None:
+        for line in (
+            "Values follow Schwartz et al. (2012) or others.",
+            "They need 3 maps or tables.",
+            "1. Describe the map or the chart.",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(MODULE.significant_numbers(line), [])
+
+    def test_statistics_still_make_small_numbers_data(self) -> None:
+        for line, expected in (
+            ("OR 2 for the treated group", ["2"]),
+            ("HR = 3", ["3"]),
+            ("RR 4", ["4"]),
+            ("CI 1 to 5", ["1", "5"]),
+            ("N = 8", ["8"]),
+            ("n=8", ["8"]),
+            ("P < 1", ["1"]),
+            ("7 hz", ["7"]),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(MODULE.significant_numbers(line), expected)
+
+
 class CliTests(unittest.TestCase):
     def test_exit_code_signals_findings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

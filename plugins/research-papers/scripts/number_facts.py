@@ -250,10 +250,12 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def load_facts(paper_dir: Path) -> list[dict]:
-    facts = read_jsonl(paper_dir / "facts.jsonl")
-    if not facts:
-        raise FactsError(f"{paper_dir / 'facts.jsonl'} has no facts")
-    return facts
+    """Recorded facts. An empty file means that the paper reports no numbers.
+
+    A missing file is still an error, and `cover` still reports every number in
+    the notes that has no fact, so an empty file cannot hide unrecorded numbers.
+    """
+    return read_jsonl(paper_dir / "facts.jsonl")
 
 
 def _missing_fields(fact: dict) -> list[str]:
