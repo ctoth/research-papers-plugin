@@ -241,6 +241,17 @@ sections for: **Key Concepts and Definitions**, **Core Argument / Thesis**,
 **Relevance to Project**.
 Keep page-cited verbatim quotes mandatory.
 
+**Core Argument / Thesis** is the center of these notes. Write it as three to seven
+linked steps in the form "claim, because reason, therefore consequence", each with a
+page. Then check that every main section of the work contributes to at least one step.
+A list of conclusions without their reasons is not an argument.
+
+### Whole books
+
+Write the description and the one-sentence summary of a whole book **last**, from the
+finished chapter notes. The front matter says what the book is about. Only the chapters
+say what it argues. If only the front matter was read, say so in the description.
+
 ## Step 1.5: Prove the Page-Image Lane Works
 
 Before long extraction, inspect `page-000.png` from the paper's `pngs/` directory using the platform's local image-reading capability (for example, `Read Image` in Claude Code or `view_image` in Codex).
@@ -330,6 +341,9 @@ Standard sections (omit any that are truly absent for your chunk):
 - Sections covered (with book page numbers)
 - Chapter overview (2-4 paragraphs)
 - Definitions (numbered, verbatim formal statement)
+- Named sets (every principle, type, stage, or step, each with a one-line meaning; never only the count)
+- Argument (the linked steps of the chapter: claim, because reason, therefore consequence)
+- Examples (the author's best concrete case for each main concept, and what it shows)
 - Theorems / propositions / lemmas / corollaries (with proof ideas and consequences)
 - Equations (one LaTeX block per equation, variables defined after)
 - Geometric structures / data structures
@@ -416,10 +430,18 @@ doi_url: "[If available]"
 # [Full Paper Title]
 
 ## One-Sentence Summary
-[What this paper provides for implementation - be specific]
+[**The point of the paper**, in at most 40 plain words: the claim, the distinction, or the named concept with its meaning. Not the genre, the sample, or the topic.]
+
+## Principles
+- **[Short name]:** [what it says, and why] *(p.N)*
+[Every principle, one bullet each. See "Point first, then principles" under Extraction Guidelines.]
 
 ## Problem Addressed
-[What gap or issue does this paper solve?]
+[What gap or issue does this paper solve? What did earlier work do, whom or what did it leave out, and whom does this work argue against or build on?] *(p.N)*
+
+## Key Concepts and Named Sets
+- **[Term]:** [meaning in the author's sense] *(p.N)* Example: [the author's own example] *(p.N)*
+- **[Framework, N parts]:** (1) [part]: [one-line meaning]; (2) [part]: [one-line meaning]; ... *(p.N)*
 
 ## Key Contributions
 - [Contribution 1]
@@ -478,8 +500,11 @@ Where: [variable definitions with units]
 ## Results Summary
 [Key findings — performance characteristics, clinical outcomes, effect magnitudes, statistical significance] *(p.N)*
 
+**Why, according to the authors:** [the mechanism, theory, or reason they give for each main finding, or "the authors give no explanation"] *(p.N)*
+
 ## Limitations
 [What authors acknowledge doesn't work] *(p.N)*
+[Write "The authors state no limitations" only after a search of your finished notes and of the discussion section finds none.]
 
 ## Arguments Against Prior Work
 - [What specific prior approaches does this paper criticize?] *(p.N)*
@@ -500,6 +525,10 @@ Where: [variable definitions with units]
 
 ## Relevance to Project
 [How this paper applies to the project's research domain]
+**Use this for:** [the argument, method, or section of a paper that this work can support, in one line]
+
+## Reflection (Not From the Source)
+[See "Reflection" under Extraction Guidelines. Every statement here is the note writer's inference, not the authors' claim.]
 
 ## Open Questions
 - [ ] [Unclear aspects]
@@ -598,6 +627,78 @@ PYTHON=$(command -v python3 || command -v python)
 - Implementation details: `*(p.N)*` at end of each bullet
 - Figures: already use `(p.X)` format — keep doing this
 
+### Depth: What a Careful Human Reader Keeps (MANDATORY)
+
+Accurate numbers do not make good notes. These are the parts that readers of theory,
+methods, and design works need, and that extraction usually drops.
+
+**Point first, then principles.** A reader who stops after the first two sections must know
+what the work says. The One-Sentence Summary states the point. `## Principles` then lists
+every rule, claim, part of the framework, or lesson that a reader can take away, each with
+a name and its meaning. If the work names a set, use its names and list all members. If it
+names none, write the three to eight main principles that it argues for or that its results
+support, and say that the authors do not list them. Design, results, and limits come later.
+
+1. **Lead with the reusable idea.** The first sentence of the summary and of the
+   description states the claim or defines the concept that the work is cited for. Genre,
+   sample, and setting come in the second sentence.
+   - Weak: "This conceptual paper reviews the history of a museum."
+   - Strong: "A boundary object is shared by groups with different goals, because it is
+     plastic enough for local use and stable enough to keep one identity."
+2. **Keep the reason with the claim.** For each main claim, record why the author
+   believes it. For an empirical finding, record the explanation that the authors offer,
+   and mark it as their explanation when they did not test it.
+3. **Never count without listing.** When the work names N principles, types, stages,
+   criteria, or steps, list all N, each with a one-line meaning and a page. "The framework
+   has four elements" is a failure if the four elements are not there.
+4. **Define the central terms.** Every term in the title, the abstract, or the main claim
+   gets the author's meaning. Quote short definitions. Do not replace a definition with
+   the narrower way the work applies it: record both.
+5. **Keep the best example.** For each main concept, record one concrete case that the
+   author uses, and what it shows.
+6. **Place the work.** Say what it builds on and what it argues against. Use the name of a
+   theory or method only if the work uses it. If the label is yours, say so.
+   When the page credits a definition, framework, or idea to another author, keep that
+   credit in the bullet ("Citing Butler, the author describes..."). Missing credit was the
+   most common error in a check of 263 rewritten summaries.
+7. **For a methods text, write steps that a reader could follow**, with one good and one
+   bad example when the text gives them.
+8. **Do not make the first sentence stronger than the work.** A hypothesis is not a fact,
+   and one of several reasons is not the only reason. Keep the scope and the hedge.
+
+**The abstract is not the summary.** Abstracts often claim more than the results show.
+Compare the two, report the results, and record the difference.
+
+### Reflection (MANDATORY, and always labeled)
+
+A reader of literature also asks what a work means outside its own pages. Write that in
+`## Reflection (Not From the Source)`, and nowhere else. If the collection root has a
+`research_profile.md` (the reader's questions, populations, products, and methods), read it
+first and answer for that research. Without it, answer for the project's research domain.
+
+Write one or two specific sentences for each prompt that has an honest answer. Skip a
+prompt that does not, and never fill one with a generic remark:
+
+- **Fails where:** which assumption of this work breaks for the people or the setting in
+  the profile? Would its tasks, stimuli, and measures work for them?
+- **Left out:** who or what was not sampled, measured, or considered, and why would that
+  change the conclusion?
+- **Applied to a new case:** take the framework or finding and run it on one concrete case
+  from the profile, part by part. What does it predict or recommend?
+- **By its own standard:** does the evidence, or the design it presents, follow the
+  principles that the work argues for?
+- **Agree or disagree:** which claim is weakest or strongest, and what is the reason? Meet
+  the strongest version of the argument. "Not useful" without a reason is not a reflection.
+- **Next:** one design rule or open question that follows.
+
+Rules:
+- Cite the page of every statement about the source that a reflection rests on.
+- Never write a personal experience, an opinion, or a preference as if it were the
+  reader's. If the reader's own notes are available (for example an `annotation` field in
+  the bibliography), you may link to them, but do not copy them in as findings of the
+  work, and check any fact in them against the page before you use it.
+- Reflections are not evidence. Never turn one into a claim, a finding, or a citation.
+
 ### Extraction Targets
 
 - **Equations / Statistical Models**: Every equation and model specification with all variables defined and units given, with page citation. Includes regression models, survival models, Bayesian specifications — not just pure math.
@@ -616,10 +717,13 @@ Write `./papers/Author_Year_ShortTitle/description.md`:
 ---
 tags: [tag1, tag2, tag3]
 ---
-[Sentence 1: What the paper does/presents]
-[Sentence 2: Key findings/contributions]
-[Sentence 3: Relevance to this project's research domain]
+[Sentence 1: The claim, distinction, or defined concept that the work is cited for. Name the parts of a framework.]
+[Sentence 2: What was done and with whom, and the main finding with its direction]
+[Sentence 3: What to use it for in this project's research domain, and the main limit on that use]
 ```
+
+Do not open with "This paper", "This study", or the genre of the work. A reader who sees
+only the first sentence should learn the idea, not the format.
 
 Single paragraph, no blank lines between sentences. Tags: 2-5, lowercase, hyphens for multi-word, prefer existing tags from `papers/index.md`.
 
@@ -666,6 +770,21 @@ Write `./papers/Author_Year_ShortTitle/citations.md`:
 For chunked papers, if you can dispatch a subagent for this extraction, do so using the last 5-10 page images and the strongest available full-size model. Do not use a fast/mini/small model here. Otherwise, read those pages yourself and write `citations.md`.
 
 **Steps 5 and 6 can run in parallel** since they write to different files.
+
+---
+
+## Step 6.7: Check the Depth of the Notes
+
+```bash
+PYTHON=$(command -v python3 || command -v python)
+"$PYTHON" scripts/check_notes_depth.py "papers/Author_Year_ShortTitle"
+```
+
+The script reads only the Markdown and points at likely gaps: a counted set without its
+members, an opening that states the genre, a denied limitation that the notes list
+elsewhere, a missing argument or reflection, and a link without a relation. It cannot
+judge quality, and a hit can be a false alarm. Go back to the page for each hit, and fix
+it or decide that it is right. Never add text only to make a hit go away.
 
 ---
 
@@ -740,6 +859,12 @@ fi
 - [ ] Figures described with page numbers
 - [ ] Key findings and testable properties have page citations
 - [ ] Limitations section filled
+- [ ] First sentence of the summary and description states the reusable idea
+- [ ] Principles section comes right after the summary and names every principle with its meaning
+- [ ] Every counted set (principles, types, steps) lists all its members with meanings
+- [ ] Each main claim has its reason, and each main concept has an example
+- [ ] Reflection written in its own labeled section, with no invented experience
+- [ ] `check_notes_depth.py` run and every hit resolved at the page
 - [ ] Testable properties extracted
 - [ ] description.md written
 - [ ] abstract.md written

@@ -90,6 +90,7 @@ Repository-level installer utilities live in `scripts/`. Paper-collection helper
 | `cross-reference-papers.py` | Find cross-references between papers in the collection |
 | `migrate-format.py` | Convert legacy Tags: lines to YAML frontmatter, bold refs to wikilinks |
 | `house_style.py` | Check paper content markdown for configured house-style issues |
+| `check_notes_depth.py` | Point at likely gaps in notes: counted sets without members, genre openings, missing arguments or reflections (advisory) |
 
 The claims, justifications, stances, concepts, contexts, predicates, and rule pipeline is driven by the skills together with `pks source` commands from [propstore](https://github.com/ctoth/propstore). Invoke the skills rather than running pipeline scripts directly.
 

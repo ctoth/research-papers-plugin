@@ -233,9 +233,17 @@ Add a `### Conceptual Links (not citation-based)` subsection to the Collection C
 - [<Pretty Title of PaperB>](../PaperB_Year_Title/notes.md) — [specific connection]
 ```
 
+**Name the relation.** Start the description of every link with one of these verbs, and then give the reason: *supports*, *contradicts*, *extends*, *narrows*, *explains*, *answers*, *applies*, *is an example of*, *supplies a method for*, *shares an assumption with*. If no verb fits, the link is weak: leave it out.
+
+Two kinds of link are easy to miss, because the works share no vocabulary:
+- **One concept read through several works.** Take the main concept or framework of this paper, and ask which collected works are cases of it. For a framework with named parts, look for one collected work for each part.
+- **The same omission or the same assumption.** Two works from different fields can leave out the same people, or rest on the same untested belief.
+
 Each entry must state the **specific relationship**, not just "related to duration modeling." Good: "Hertz's 'stable transition phenomenon' (CV transitions hold at ~65ms while steady states stretch) is exactly what AP predicts for a high-stiffness gesture — different formalisms, same empirical convergence." Bad: "Also about formant transitions."
 
 Group entries by theme when there are 3+ connections (use bold subheadings like `**Duration modeling:**`).
+
+**Check the link at both ends.** Read the matching section of the other paper's notes before you write the entry. Do not describe the other paper from memory or from its title.
 
 ### 4.5: Bidirectional Annotation
 

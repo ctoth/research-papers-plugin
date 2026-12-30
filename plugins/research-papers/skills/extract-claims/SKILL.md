@@ -31,7 +31,7 @@ pks source finalize "$source_name" 2>&1 || true
 
 Read:
 
-- `<paper_dir>/notes.md` as the primary source.
+- `<paper_dir>/notes.md` as the primary source. Skip its `## Reflection (Not From the Source)` section: those statements are the note writer's inferences, not claims of the paper.
 - Page images in `<paper_dir>/pngs/` for every exact numeric value, confidence interval, p-value, sample size, page citation, or claim whose wording matters.
 
 spot-check every extracted high-value claim against the relevant page image before proposing it.
