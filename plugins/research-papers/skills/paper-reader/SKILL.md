@@ -430,7 +430,11 @@ doi_url: "[If available]"
 # [Full Paper Title]
 
 ## One-Sentence Summary
-[The idea a reader would reuse or cite: the claim, the distinction, or the named concept with its meaning. Not the genre, the sample, or the topic.]
+[**The point of the paper**, in at most 40 plain words: the claim, the distinction, or the named concept with its meaning. Not the genre, the sample, or the topic.]
+
+## Principles
+- **[Short name]:** [what it says, and why] *(p.N)*
+[Every principle, one bullet each. See "Point first, then principles" under Extraction Guidelines.]
 
 ## Problem Addressed
 [What gap or issue does this paper solve? What did earlier work do, whom or what did it leave out, and whom does this work argue against or build on?] *(p.N)*
@@ -627,6 +631,13 @@ PYTHON=$(command -v python3 || command -v python)
 
 Accurate numbers do not make good notes. These are the parts that readers of theory,
 methods, and design works need, and that extraction usually drops.
+
+**Point first, then principles.** A reader who stops after the first two sections must know
+what the work says. The One-Sentence Summary states the point. `## Principles` then lists
+every rule, claim, part of the framework, or lesson that a reader can take away, each with
+a name and its meaning. If the work names a set, use its names and list all members. If it
+names none, write the three to eight main principles that it argues for or that its results
+support, and say that the authors do not list them. Design, results, and limits come later.
 
 1. **Lead with the reusable idea.** The first sentence of the summary and of the
    description states the claim or defines the concept that the work is cited for. Genre,
@@ -844,6 +855,7 @@ fi
 - [ ] Key findings and testable properties have page citations
 - [ ] Limitations section filled
 - [ ] First sentence of the summary and description states the reusable idea
+- [ ] Principles section comes right after the summary and names every principle with its meaning
 - [ ] Every counted set (principles, types, steps) lists all its members with meanings
 - [ ] Each main claim has its reason, and each main concept has an example
 - [ ] Reflection written in its own labeled section, with no invented experience

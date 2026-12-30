@@ -138,7 +138,9 @@ def test_reader_instructions():
     for part in ("## Key Concepts and Named Sets", "Why, according to the authors", "**Use this for:**",
                  "## Reflection (Not From the Source)"):
         assert part in template, part
-    for part in ("Never count without listing", "The abstract is not the summary", "research_profile.md",
+    order = [template.index(h) for h in ("## One-Sentence Summary", "## Principles", "## Problem Addressed")]
+    assert order == sorted(order)
+    for part in ("Point first, then principles", "Never count without listing", "The abstract is not the summary", "research_profile.md",
                  "Never write a personal experience", "Reflections are not evidence", "check_notes_depth.py"):
         assert part in READER, part
 
