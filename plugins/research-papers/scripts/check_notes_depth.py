@@ -107,10 +107,12 @@ def has_members(rest: str, n: int) -> bool:
 
 
 def is_empirical(secs) -> bool:
+    """A filled "Study Design" section counts, unless it opens by saying that there was no study."""
     for _, heading, _, text in secs:
-        if heading.lower().startswith("study design") and re.search(
-                r"\b(?:participants?|sample|N\s*=|population|interview|experiment|dataset|survey)\b", text, re.I) \
-                and not re.search(r"\bno participants?\b|\bnot empirical\b|\bnon-empirical\b", text, re.I):
+        if heading.lower().startswith("study design") and text.strip() and not re.search(
+                r"\bno (?:participants?|study|studies|data|experiment|empirical)\b|\bno[tn][ -]empirical\b"
+                r"|\b(?:does|do|did) not (?:collect|report) (?:any )?(?:data|a study|an empirical|an experiment)|\bn/a\b|\bnot applicable\b",
+                first_sentence(text), re.I):
             return True
     return False
 

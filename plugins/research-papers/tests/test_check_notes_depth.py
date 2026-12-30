@@ -118,6 +118,21 @@ def test_empirical_notes_do_not_need_an_argument_section(tmp_path):
     assert codes(paper(tmp_path, notes)) == []
 
 
+@pytest.mark.parametrize("design", [
+    "The data are a corpus of videotapes of first-time users.",
+    "An autoethnographic essay about five years with a device.",
+    "The study used logs and messages of a support community.",
+])
+def test_studies_without_the_word_participants_are_empirical(tmp_path, design):
+    notes = GOOD.replace("## Core Argument / Thesis\n\n1. Strong", f"## Study Design (empirical papers)\n\n{design} *(p.2)*\n\n1. Strong")
+    assert codes(paper(tmp_path, notes)) == []
+
+
+def test_a_section_that_denies_a_study_still_needs_an_argument(tmp_path):
+    notes = GOOD.replace("## Core Argument / Thesis\n\n1. Strong", "## Study Design\n\nNot empirical. A conceptual essay.\n\n1. Strong")
+    assert "ARGUMENT_MISSING" in codes(paper(tmp_path, notes))
+
+
 def test_link_without_relation(tmp_path):
     link = "- [Other](../Other_2001/notes.md) - "
     notes = GOOD + f"\n### Conceptual Links (not citation-based)\n\n{link}also about networks\n{link}contradicts the claim on strong ties\n"
